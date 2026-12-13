@@ -1,0 +1,15 @@
+# 依赖
+node_modules/
+
+# iOS 工程由 CI 用 `npx cap add ios` 生成，不入库
+ios/
+
+# 构建产物
+*.ipa
+Payload/
+build/
+
+# 系统文件
+.DS_Store
+
+# 注意：www/ 必须入库（含 index.html），不要忽略

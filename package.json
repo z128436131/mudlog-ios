@@ -1,0 +1,17 @@
+{
+  "name": "mudlog-ios",
+  "version": "1.0.0",
+  "private": true,
+  "description": "钻井液试验记录 - Capacitor iOS 壳工程（用于云端 macOS 出未签名 IPA）",
+  "scripts": {
+    "ios:add": "cap add ios",
+    "ios:sync": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/ios": "^6.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.0"
+  }
+}
