@@ -12,12 +12,18 @@ workflows:
         script: npm install
       - name: Add iOS platform
         script: npx cap add ios
+      - name: Fix iOS deployment target
+        script: |
+          cd ios/App
+          sed -i '' "s/platform :ios, '13.0'/platform :ios, '15.0'/" Podfile
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 13.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' App.xcodeproj/project.pbxproj
+          grep -n "platform :ios" Podfile
       - name: Sync web assets
         script: npx cap sync ios
       - name: Build unsigned app
         script: |
           cd ios/App
-          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build IPHONEOS_DEPLOYMENT_TARGET=15.0 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
       - name: Package IPA
         script: |
           mkdir -p Payload
