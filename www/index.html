@@ -129,6 +129,7 @@ html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-si
         <button class="btn btn-secondary" id="btnPrintA4All">A4 打印</button>
         <button class="btn btn-secondary" id="btnPrintThermalAll">小票打印</button>
         <button class="btn btn-secondary" id="btnCopyAll">复制全部</button>
+        <button class="btn btn-secondary" onclick="iosPrintAll()">蓝牙打印</button>
       </div>
       <div id="recordList"></div>
     </div>
@@ -156,6 +157,7 @@ html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-si
         <button class="btn btn-secondary" id="btnPrintA4One">A4 打印</button>
         <button class="btn btn-secondary" id="btnPrintThermalOne">小票打印</button>
         <button class="btn btn-secondary" id="btnCopyOne">一键复制</button>
+        <button class="btn btn-secondary" onclick="iosPrintOne()">蓝牙打印</button>
         <button class="btn btn-danger" id="btnDeleteRecord">删除</button>
       </div>
     </div>
@@ -1051,5 +1053,7 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     }
     init();
   </script>
+  <script src="gbk.js"></script>
+  <script src="ios-print.js"></script>
 </body>
 </html>

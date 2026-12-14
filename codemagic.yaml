@@ -18,6 +18,11 @@ workflows:
           sed -i '' "s/platform :ios, '13.0'/platform :ios, '15.0'/" Podfile
           sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = 13.0;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' App.xcodeproj/project.pbxproj
           grep -n "platform :ios" Podfile
+      - name: Add Bluetooth usage description
+        script: |
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'This app uses Bluetooth to connect to a thermal printer'" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :NSBluetoothAlwaysUsageDescription 'This app uses Bluetooth to connect to a thermal printer'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSBluetoothPeripheralUsageDescription string 'Connect to a Bluetooth thermal printer'" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :NSBluetoothPeripheralUsageDescription 'Connect to a Bluetooth thermal printer'" "$PLIST"
       - name: Sync web assets
         script: npx cap sync ios
       - name: Build unsigned app
