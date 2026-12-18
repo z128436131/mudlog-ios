@@ -9,7 +9,10 @@ workflows:
       cocoapods: default
     scripts:
       - name: Install dependencies
-        script: npm install
+        script: |
+          rm -rf node_modules
+          npm install
+          if [ -d node_modules/@capacitor-community/bluetooth-le ]; then echo "bluetooth-le plugin OK"; else echo "bluetooth-le plugin MISSING"; exit 1; fi
       - name: Add iOS platform
         script: npx cap add ios
       - name: Fix iOS deployment target

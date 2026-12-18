@@ -103,8 +103,16 @@
   }
 
   async function runPrint(one) {
-    if (!isNative() || !plugin()) {
-      say("蓝牙打印仅 iOS App 内可用（网页/电脑不支持）");
+    if (!window.Capacitor) {
+      say("未检测到 App 环境：请在安装的 iOS App 内使用（网页不支持蓝牙）");
+      return;
+    }
+    if (!isNative()) {
+      say("当前不是原生 App 环境，无法使用蓝牙打印");
+      return;
+    }
+    if (!plugin()) {
+      say("蓝牙插件未加载：该安装包可能未包含 bluetooth-le 插件，请重装最新打包的 App");
       return;
     }
     try {
