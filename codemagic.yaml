@@ -26,6 +26,12 @@ workflows:
           PLIST=ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'This app uses Bluetooth to connect to a thermal printer'" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :NSBluetoothAlwaysUsageDescription 'This app uses Bluetooth to connect to a thermal printer'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSBluetoothPeripheralUsageDescription string 'Connect to a Bluetooth thermal printer'" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :NSBluetoothPeripheralUsageDescription 'Connect to a Bluetooth thermal printer'" "$PLIST"
+      - name: Set app icon
+        script: |
+          APPDIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          mkdir -p "$APPDIR"
+          cp resources/icon-1024.png "$APPDIR/AppIcon-1024.png"
+          printf '%s' '{"images":[{"filename":"AppIcon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > "$APPDIR/Contents.json"
       - name: Sync web assets
         script: npx cap sync ios
       - name: Build unsigned app
