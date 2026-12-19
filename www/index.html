@@ -130,6 +130,8 @@ html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-si
         <button class="btn btn-secondary" id="btnPrintThermalAll">小票打印</button>
         <button class="btn btn-secondary" id="btnCopyAll">复制全部</button>
         <button class="btn btn-secondary" onclick="iosPrintAll()">蓝牙打印</button>
+        <button class="btn btn-secondary" id="btnBackupExport">导出备份</button>
+        <button class="btn btn-secondary" id="btnBackupImport">导入备份</button>
       </div>
       <div id="recordList"></div>
     </div>
@@ -243,6 +245,7 @@ html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-si
   </div>
 
   <input type="file" id="fileImport" accept=".csv,text/csv,text/comma-separated-values,text/plain" style="display:none">
+  <input type="file" id="fileImportJson" accept="application/json,.json" style="display:none">
   <script>
 var _lsMem = {};
 function lsGet(k){ try { var v = window.localStorage.getItem(k); return (v === undefined || v === null) ? (k in _lsMem ? _lsMem[k] : null) : v; } catch (e) { return (k in _lsMem) ? _lsMem[k] : null; } }
@@ -478,6 +481,7 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     }
     function saveRecords(records) {
       lsSet(LS_RECORDS, JSON.stringify(records));
+      mirrorBackup();
     }
     function builtinDefaultsMap(){
       var m = {};
@@ -516,6 +520,7 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     }
     function saveFields(fields) {
       lsSet(LS_FIELDS, JSON.stringify(fields));
+      mirrorBackup();
     }
 
     // ==========================================
@@ -1035,6 +1040,58 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     }
 
     // ==========================================
+    // 备份与恢复（数据落文件 / JSON 备份）
+    // ==========================================
+    function dataBackupJson() {
+      return JSON.stringify({ version: 1, records: gRecords, fields: gFields, spec: gSpecEnabled ? 1 : 0 });
+    }
+    // 每次保存都镜像一份到 App「文档」目录（可在 iOS「文件」App 看到）
+    function mirrorBackup() {
+      if (!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
+      var FS = Capacitor.Plugins && Capacitor.Plugins.Filesystem;
+      if (!FS) return;
+      try {
+        FS.writeFile({ path: 'mudlog-data.json', data: utf8ToBase64(dataBackupJson()), directory: 'DOCUMENTS' }).catch(function () { });
+      } catch (e) { }
+    }
+    function exportBackup() {
+      var json = dataBackupJson();
+      var fname = 'mudlog-backup-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.json';
+      if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) {
+        var FS = Capacitor.Plugins && Capacitor.Plugins.Filesystem;
+        var Share = Capacitor.Plugins && Capacitor.Plugins.Share;
+        if (!FS) { toast('缺少文件插件'); return; }
+        toast('正在导出备份…');
+        FS.writeFile({ path: fname, data: utf8ToBase64(json), directory: 'CACHE' }).then(function () {
+          return FS.getUri({ path: fname, directory: 'CACHE' });
+        }).then(function (res) {
+          var uri = (res && res.uri) ? res.uri : res;
+          if (Share) { return Share.share({ title: '试验记录本备份', url: uri }).catch(function () { toast('已生成：' + uri); }); }
+          toast('已生成：' + uri); return null;
+        }).catch(function (e) { toast('导出失败：' + (e && e.message ? e.message : e)); });
+      } else {
+        downloadBlob(json, fname, 'application/json');
+        toast('已导出备份');
+      }
+    }
+    function importBackupFile(file) {
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          var obj = JSON.parse(e.target.result);
+          if (obj && obj.records) { gRecords = obj.records || []; saveRecords(gRecords); }
+          if (obj && obj.fields) { gFields = mergeFields(obj.fields); saveFields(gFields); }
+          gSpecEnabled = (obj && obj.spec !== undefined) ? (String(obj.spec) !== '0') : true;
+          lsSet(LS_SPEC, gSpecEnabled ? '1' : '0');
+          mirrorBackup();
+          renderList();
+          toast('已导入备份：' + gRecords.length + ' 条');
+        } catch (err) { toast('导入失败：' + err.message); }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    // ==========================================
     // 事件绑定
     // ==========================================
     $('#btnAdd').onclick = function(){ renderEditPage(null); };
@@ -1051,7 +1108,7 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     $('#btnConfirmDelete').onclick = doDelete;
     $('#btnCancelDelete').onclick = function(){ $('#modalConfirm').classList.add('hidden'); gDeleteId = null; };
     $('#btnBackFromSettings').onclick = function(){ renderList(); showPage('list'); };
-    $('#chkSpecEnabled').onchange = function(){ gSpecEnabled = this.checked; lsSet(LS_SPEC, this.checked ? '1' : '0'); };
+    $('#chkSpecEnabled').onchange = function(){ gSpecEnabled = this.checked; lsSet(LS_SPEC, this.checked ? '1' : '0'); mirrorBackup(); };
     $('#btnAddCustomField').onclick = function(){
       $('#inputFieldName').value = '';
       $('#inputFieldUnit').value = '';
@@ -1065,6 +1122,9 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
     $('#btnPrintA4All').onclick = printAll;
     $('#btnPrintThermalAll').onclick = printThermalAll;
     $('#btnCopyAll').onclick = copyAllRecords;
+    $('#btnBackupExport').onclick = exportBackup;
+    $('#btnBackupImport').onclick = function(){ $('#fileImportJson').click(); };
+    $('#fileImportJson').onchange = function(e){ if(e.target.files[0]){ importBackupFile(e.target.files[0]); e.target.value=''; } };
     // 点击弹窗背景关闭
     $('#modalConfirm').onclick = function(e){ if(e.target===this)this.classList.add('hidden'); };
     $('#modalAddField').onclick = function(e){ if(e.target===this)this.classList.add('hidden'); };

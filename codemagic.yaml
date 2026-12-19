@@ -32,6 +32,11 @@ workflows:
           mkdir -p "$APPDIR"
           cp resources/icon-1024.png "$APPDIR/AppIcon-1024.png"
           printf '%s' '{"images":[{"filename":"AppIcon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > "$APPDIR/Contents.json"
+      - name: Enable file sharing (Documents in Files app)
+        script: |
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :UIFileSharingEnabled bool true" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :UIFileSharingEnabled true" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :LSSupportsOpeningDocumentsInPlace bool true" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :LSSupportsOpeningDocumentsInPlace true" "$PLIST"
       - name: Sync web assets
         script: npx cap sync ios
       - name: Build unsigned app
