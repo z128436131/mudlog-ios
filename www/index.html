@@ -847,8 +847,40 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
       // UTF-8 BOM
       csv = '\uFEFF' + csv;
       var dateStr = new Date().toISOString().slice(0,10).replace(/-/g,'');
-      downloadBlob(csv, '钻井液试验记录_'+dateStr+'.csv', 'text/csv;charset=utf-8');
-      toast('已导出 CSV');
+      var fname = '钻井液试验记录_'+dateStr+'.csv';
+      if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+        exportCsvNative(csv, fname);
+      } else {
+        downloadBlob(csv, fname, 'text/csv;charset=utf-8');
+        toast('已导出 CSV');
+      }
+    }
+
+    // UTF-8 字符串 -> base64
+    function utf8ToBase64(str) {
+      var bytes = new TextEncoder().encode(str);
+      var bin = '';
+      for (var i = 0; i < bytes.length; i++) { bin += String.fromCharCode(bytes[i]); }
+      return btoa(bin);
+    }
+
+    // App 内导出：写文件到缓存 + 调系统分享（可存到"文件"/发微信/邮件）
+    function exportCsvNative(csv, filename) {
+      var Cap = window.Capacitor;
+      var FS = Cap.Plugins && Cap.Plugins.Filesystem;
+      var Share = Cap.Plugins && Cap.Plugins.Share;
+      if (!FS) { toast('导出失败：缺少文件插件'); return; }
+      toast('正在导出 CSV…');
+      FS.writeFile({ path: filename, data: utf8ToBase64(csv), directory: 'CACHE' }).then(function () {
+        return FS.getUri({ path: filename, directory: 'CACHE' });
+      }).then(function (res) {
+        var uri = (res && res.uri) ? res.uri : res;
+        if (Share) {
+          return Share.share({ title: '钻井液试验记录', url: uri }).catch(function () { toast('已生成文件：' + uri); });
+        }
+        toast('已生成文件：' + uri);
+        return null;
+      }).catch(function (e) { toast('导出失败：' + (e && e.message ? e.message : e)); });
     }
 
     // ==========================================
