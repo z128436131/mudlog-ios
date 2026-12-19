@@ -714,6 +714,8 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
       if (!gDeleteId) return;
       gRecords = gRecords.filter(function(r){ return r.id !== gDeleteId; });
       saveRecords(gRecords);
+      // 用户主动删除：即使删到 0 条也同步本机备份，避免恢复时"复活"已删记录
+      mirrorBackup(true);
       $('#modalConfirm').classList.add('hidden');
       toast('已删除');
       gDeleteId = null;
@@ -1047,12 +1049,13 @@ function lsSet(k, v){ try { window.localStorage.setItem(k, v); } catch (e) { _ls
       return JSON.stringify({ version: 1, records: gRecords, fields: gFields, spec: gSpecEnabled ? 1 : 0 });
     }
     // 每次保存都镜像一份到 App「文档」目录（可在 iOS「文件」App 看到）
-    function mirrorBackup() {
+    // force=true 用于用户主动删除：即使删到 0 条也照写，避免恢复时"复活"
+    function mirrorBackup(force) {
       if (!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) return;
       var FS = Capacitor.Plugins && Capacitor.Plugins.Filesystem;
       if (!FS) return;
       // 没有记录时不写，避免空数据冲掉本机的好备份
-      if (!gRecords || !gRecords.length) return;
+      if (!force && (!gRecords || !gRecords.length)) return;
       try {
         FS.writeFile({ path: 'mudlog-data.json', data: utf8ToBase64(dataBackupJson()), directory: 'DOCUMENTS' }).catch(function () { });
       } catch (e) { }
